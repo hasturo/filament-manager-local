@@ -7,8 +7,8 @@ Lokales Werkzeug fuer Bambu Studio. Es zeigt die Filament-Manager-Datenbank und 
 Auf GitHub **Releases** oeffnen und die passende Datei laden:
 
 - Windows: `FilamentManager.exe`
-- Mac mit Apple Silicon (M1, M2, M3, M4): `FilamentManager-macos-arm64.dmg`
 - Mac mit Intel-Prozessor: `FilamentManager-macos-intel.dmg`
+- Mac mit Apple Silicon (M1, M2, M3, M4): `FilamentManager-macos-arm64.dmg`, falls vorhanden. Sonst `FilamentManager-macos-intel.dmg`. macOS kann dann Rosetta installieren.
 
 Python muss dafuer nicht installiert sein.
 
@@ -46,4 +46,4 @@ python app.py
 
 ## Release erzeugen
 
-Ein Git-Tag im Format `v1.1.1` startet die Pipeline. Sie baut die Windows-EXE und die beiden macOS-DMGs und haengt sie an das GitHub-Release.
+Ein Git-Tag im Format `v1.1.2` startet die Pipeline. Sie baut die Windows-EXE und die macOS-DMGs und haengt sie an das GitHub-Release. Die Intel-DMG ist Pflicht. Die Apple-Silicon-DMG wird angehaengt, sobald der passende GitHub-Runner verfuegbar ist.
