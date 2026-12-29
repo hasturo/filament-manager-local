@@ -4,14 +4,30 @@ Lokales Werkzeug fuer Bambu Studio. Es zeigt die Filament-Manager-Datenbank und 
 
 ## Download
 
-Fertige Windows-Version:
+Auf GitHub **Releases** oeffnen und die passende Datei laden:
 
-1. Auf GitHub **Releases** oeffnen
-2. `FilamentManager.exe` herunterladen
-3. Datei per Doppelklick starten
-4. Der Browser oeffnet das lokale Interface
+- Windows: `FilamentManager.exe`
+- Mac mit Apple Silicon (M1, M2, M3, M4): `FilamentManager-macos-arm64.dmg`
+- Mac mit Intel-Prozessor: `FilamentManager-macos-intel.dmg`
 
 Python muss dafuer nicht installiert sein.
+
+### Windows
+
+1. `FilamentManager.exe` herunterladen
+2. Datei per Doppelklick starten
+3. Der Browser oeffnet das lokale Interface
+
+### macOS
+
+Das macOS-Aequivalent zur Windows-`.exe` ist die **`.app`**. Sie liegt in der `.dmg`.
+
+1. Die passende `.dmg` herunterladen und oeffnen
+2. `FilamentManager.app` nach **Programme** ziehen
+3. Beim ersten Start die App mit Rechtsklick oeffnen und **Oeffnen** bestaetigen
+4. Der Browser oeffnet das lokale Interface
+
+macOS warnt beim ersten Start, weil die App nicht mit einem Apple-Entwicklerzertifikat signiert ist. Zum Beenden die App im Dock schliessen.
 
 ## Source Code
 
@@ -28,12 +44,6 @@ python app.py
 - In Bambu Studio einmal anmelden
 - Vor dem Speichern von Cloud- oder Preset-Aenderungen Bambu Studio schliessen
 
-## macOS
-
-Das macOS-Aequivalent zu einer Windows-`.exe` ist eine **`.app`**. Das ist ein Programmbuendel, das man wie ein normales Mac-Programm startet. Zusaetzlich gibt es auf dem Mac ein Unix-Binary ohne Dateiendung. Fuer die Weitergabe an Nutzer ist die `.app`, oft in einer `.dmg`, das uebliche Format.
-
-Dieses Release liefert zuerst die Windows-EXE. Ein Mac-Build kann spaeter als `.app` ergaenzt werden.
-
 ## Release erzeugen
 
-Ein Git-Tag im Format `v1.0.0` startet die Pipeline. Sie baut die Windows-EXE und haengt sie an das GitHub-Release.
+Ein Git-Tag im Format `v1.1.0` startet die Pipeline. Sie baut die Windows-EXE und die beiden macOS-DMGs und haengt sie an das GitHub-Release.

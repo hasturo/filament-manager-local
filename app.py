@@ -707,9 +707,26 @@ def show_error(message: str) -> None:
             ctypes.windll.user32.MessageBoxW(0, message, "Filament Manager lokal", 0x10)
         except Exception:
             pass
+        return
+    if sys.platform == "darwin":
+        try:
+            import subprocess
+
+            safe = message.replace("\\", "\\\\").replace('"', '\\"')
+            subprocess.run(
+                [
+                    "osascript",
+                    "-e",
+                    'display alert "Filament Manager lokal" message "%s" as critical' % safe,
+                ],
+                check=False,
+            )
+        except Exception:
+            pass
 
 
 def main():
+    url = "http://%s:%s/" % (HOST, PORT)
     try:
         refresh_paths()
     except Exception as exc:
@@ -720,8 +737,11 @@ def main():
             refresh_inventory_from_cloud()
         except Exception:
             write_local_inventory({"spools": []})
-    server = ThreadingHTTPServer((HOST, PORT), Handler)
-    url = "http://%s:%s/" % (HOST, PORT)
+    try:
+        server = ThreadingHTTPServer((HOST, PORT), Handler)
+    except OSError:
+        webbrowser.open(url)
+        return
     print("Filament Manager lokal: " + url)
     threading.Timer(0.6, lambda: webbrowser.open(url)).start()
     server.serve_forever()
