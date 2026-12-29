@@ -46,4 +46,4 @@ python app.py
 
 ## Release erzeugen
 
-Ein Git-Tag im Format `v1.1.0` startet die Pipeline. Sie baut die Windows-EXE und die beiden macOS-DMGs und haengt sie an das GitHub-Release.
+Ein Git-Tag im Format `v1.1.1` startet die Pipeline. Sie baut die Windows-EXE und die beiden macOS-DMGs und haengt sie an das GitHub-Release.
