@@ -2,6 +2,8 @@
 
 Lokales Werkzeug fuer Bambu Studio. Es zeigt die Filament-Manager-Datenbank und die Benutzer-Presets, inklusive der hinterlegten Bambu-Lab-Drucker.
 
+Die vollstaendige Anleitung fuer Anwender steht in [ANLEITUNG.md](ANLEITUNG.md).
+
 ## Download
 
 Auf GitHub **Releases** oeffnen und die passende Datei laden:

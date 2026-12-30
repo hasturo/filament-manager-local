@@ -91,6 +91,20 @@ PAGE = r"""<!DOCTYPE html>
     }
     .status.ok { border-color: #245c43; }
     .status.bad { border-color: #7a3030; }
+    .db-found {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #1d3d30;
+      color: var(--ok);
+    }
+    .db-missing {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #3d1d1d;
+      color: var(--bad);
+    }
     table { width: 100%; border-collapse: collapse; }
     th, td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
     th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
@@ -427,7 +441,10 @@ PAGE = r"""<!DOCTYPE html>
       state.userPresets = data.user_presets || [];
       state.printers = data.bambu_printers || [];
       state.currentPrinter = data.printer || "";
-      metaEl.textContent = `${state.spools.length} Spulen · ${state.userPresets.length} Presets · ${data.path} · Drucker ${data.printer}` +
+      const dbLabel = data.inventory_found
+        ? '<span class="db-found">lokale filamentdb</span>'
+        : '<span class="db-missing">lokale filamentdb nicht gefunden</span>';
+      metaEl.innerHTML = `${state.spools.length} Spulen · ${state.userPresets.length} Presets · ${dbLabel} · Drucker ${data.printer}` +
         (data.studio_running ? " · Bambu Studio laeuft" : " · Bambu Studio geschlossen");
       if (state.selected) {
         state.selected = state.spools.find(item => item.spool_id === state.selected.spool_id) || state.spools[0] || null;
@@ -571,7 +588,7 @@ def read_json(handler: BaseHTTPRequestHandler) -> dict:
 def inventory_payload() -> dict:
     data = read_local_inventory()
     return {
-        "path": str(INVENTORY_FILE),
+        "inventory_found": INVENTORY_FILE.exists(),
         "printer": current_printer(),
         "studio_running": studio_running(),
         "spools": data.get("spools") or [],
