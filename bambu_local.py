@@ -15,6 +15,8 @@ from pathlib import Path
 
 from Crypto.Cipher import AES
 
+from i18n import LocalizedError
+
 API_HOST = "https://api.bambulab.com"
 AES_KEY = b"i4crL3LESLnWapLS"
 USER_AGENT = "BBL-Slicer/v02.09.02.65"
@@ -25,7 +27,7 @@ def studio_dir() -> Path:
     if sys.platform == "win32":
         appdata = os.environ.get("APPDATA")
         if not appdata:
-            raise RuntimeError("APPDATA wurde nicht gefunden.")
+            raise LocalizedError("error.appdata_missing")
         return Path(appdata) / "BambuStudio"
     if sys.platform == "darwin":
         return Path.home() / "Library" / "Application Support" / "BambuStudio"
@@ -64,7 +66,7 @@ def detect_user_id() -> str:
         folders = [path.name for path in user_root.iterdir() if path.is_dir() and path.name.isdigit()]
         if len(folders) == 1:
             return folders[0]
-    raise RuntimeError("Bambu-Studio-Benutzerordner wurde nicht gefunden. Bitte einmal in Bambu Studio anmelden.")
+    raise LocalizedError("error.user_folder_missing")
 
 
 USER_ID = ""
@@ -119,7 +121,7 @@ def load_token() -> str:
     data = _decrypt_login()
     token = ((data.get("user") or {}).get("token")) or ""
     if not token:
-        raise RuntimeError("Kein lokales Bambu-Login gefunden.")
+        raise LocalizedError("error.no_login")
     return token
 
 
@@ -164,7 +166,7 @@ def list_cloud_spools(token: str) -> list[dict]:
             query={"offset": offset, "limit": limit},
         )
         if status != 200:
-            raise RuntimeError("Filamentliste konnte nicht geladen werden: HTTP %s" % status)
+            raise LocalizedError("error.filament_list", status=status)
         hits = payload.get("hits") or []
         items.extend(hits)
         if len(hits) < limit:
@@ -356,7 +358,7 @@ def local_setting_to_cloud(local: dict) -> dict:
 def preset_paths(name: str) -> tuple[Path, Path]:
     parts = [part.strip() for part in name.split("/") if part.strip()]
     if not parts:
-        raise ValueError("Presetname fehlt")
+        raise LocalizedError("error.preset_name_missing")
     if len(parts) == 1:
         stem = FILAMENT_BASE / parts[0]
     else:
@@ -392,7 +394,7 @@ def list_cloud_filament_presets(token: str) -> list[dict]:
         query={"version": "02.09.02.65", "public": "false", "setting_type": "filament"},
     )
     if status != 200:
-        raise RuntimeError("Presetliste konnte nicht geladen werden: HTTP %s" % status)
+        raise LocalizedError("error.preset_list", status=status)
     filament = payload.get("filament") or {}
     return filament.get("private") or []
 
@@ -400,7 +402,7 @@ def list_cloud_filament_presets(token: str) -> list[dict]:
 def get_cloud_preset(token: str, setting_id: str) -> dict:
     status, payload = api_request("GET", "/v1/iot-service/api/slicer/setting/" + setting_id, token)
     if status != 200:
-        raise RuntimeError("Preset %s konnte nicht geladen werden: HTTP %s" % (setting_id, status))
+        raise LocalizedError("error.preset_load", id=setting_id, status=status)
     return payload
 
 
@@ -418,14 +420,14 @@ def create_cloud_preset(token: str, name: str, setting: dict, version: str = "2.
         },
     )
     if status != 200 or not payload.get("setting_id"):
-        raise RuntimeError("Preset %s konnte nicht angelegt werden: HTTP %s %s" % (name, status, payload.get("message") or payload.get("error")))
+        raise LocalizedError("error.preset_create", name=name, status=status, detail=payload.get("message") or payload.get("error") or "")
     return payload["setting_id"]
 
 
 def delete_cloud_preset(token: str, setting_id: str) -> None:
     status, payload = api_request("DELETE", "/v1/iot-service/api/slicer/setting/" + setting_id, token)
     if status != 200:
-        raise RuntimeError("Preset %s konnte nicht geloescht werden: HTTP %s %s" % (setting_id, status, payload.get("message") or payload.get("error")))
+        raise LocalizedError("error.preset_delete", id=setting_id, status=status, detail=payload.get("message") or payload.get("error") or "")
 
 
 def update_cloud_spool(token: str, spool: dict) -> dict:
@@ -436,7 +438,7 @@ def update_cloud_spool(token: str, spool: dict) -> dict:
         body=local_spool_to_cloud(spool, include_id=True),
     )
     if status != 200:
-        raise RuntimeError("Spule %s konnte nicht aktualisiert werden: HTTP %s" % (spool.get("spool_id"), status))
+        raise LocalizedError("error.spool_update", id=spool.get("spool_id"), status=status)
     return payload.get("filamentV2") or payload
 
 
@@ -448,7 +450,7 @@ def create_cloud_spool(token: str, spool: dict) -> dict:
         body=local_spool_to_cloud(spool, include_id=False),
     )
     if status != 200:
-        raise RuntimeError("Spule konnte nicht angelegt werden: HTTP %s" % status)
+        raise LocalizedError("error.spool_create", status=status)
     return payload.get("filamentV2") or payload
 
 
@@ -460,7 +462,7 @@ def delete_cloud_spools(token: str, spool_ids: list[str]) -> None:
         body={"ids": [str(item) for item in spool_ids]},
     )
     if status != 200:
-        raise RuntimeError("Spulen konnten nicht geloescht werden: HTTP %s" % status)
+        raise LocalizedError("error.spool_delete", status=status)
 
 
 def _add_preset(index: dict, path: Path, data: dict, system: bool = False) -> None:
@@ -606,9 +608,10 @@ def load_filament_catalog() -> dict:
             record["setting_id"] = info.get("setting_id") or ""
             catalog[record["name"]] = record
     for record in catalog.values():
-        printers, source = resolve_compatible_printers(record["name"], catalog)
+        printers, source, source_from = resolve_compatible_printers(record["name"], catalog)
         record["resolved_printers"] = printers
         record["printer_source"] = source
+        record["printer_source_from"] = source_from
         record["bambu_printers"] = [item for item in printers if is_bambu_printer(item)]
         record["other_printers"] = [item for item in printers if not is_bambu_printer(item)]
         record["resolved_filament_id"] = resolve_filament_id(record["name"], catalog)
@@ -632,22 +635,22 @@ def resolve_filament_id(name: str, catalog: dict, seen: set | None = None) -> st
     return ""
 
 
-def resolve_compatible_printers(name: str, catalog: dict, seen: set | None = None) -> tuple[list[str], str]:
+def resolve_compatible_printers(name: str, catalog: dict, seen: set | None = None) -> tuple[list[str], str, str]:
     seen = seen or set()
     if not name or name in seen:
-        return [], "unbekannt"
+        return [], "unknown", ""
     seen.add(name)
     preset = catalog.get(name)
     if not preset:
-        return [], "fehlt"
+        return [], "missing", ""
     printers = preset.get("compatible_printers") or []
     if printers:
-        return list(printers), "direkt"
+        return list(printers), "direct", ""
     inherits = preset.get("inherits") or ""
     if inherits:
-        resolved, _source = resolve_compatible_printers(inherits, catalog, seen)
-        return resolved, "vererbt von " + inherits
-    return [], "keine Angabe"
+        resolved, _source, _source_from = resolve_compatible_printers(inherits, catalog, seen)
+        return resolved, "inherited", inherits
+    return [], "none", ""
 
 
 def list_user_presets() -> list[dict]:
@@ -671,6 +674,7 @@ def list_user_presets() -> list[dict]:
                 "bambu_printers": bambu,
                 "other_printers": record.get("other_printers") or [],
                 "printer_source": record.get("printer_source") or "",
+                "printer_source_from": record.get("printer_source_from") or "",
                 "current_printer_ok": current in printers,
                 "editable": True,
             }
@@ -681,24 +685,24 @@ def list_user_presets() -> list[dict]:
 
 def update_user_preset_printers(path_str: str, printers: list[str], push_cloud: bool = True) -> dict:
     if studio_running():
-        raise RuntimeError("Bambu Studio laeuft. Bitte zuerst schliessen, sonst werden Preset-Aenderungen ueberschrieben.")
+        raise LocalizedError("error.studio_running_preset")
     path = Path(path_str).resolve()
     root = FILAMENT_ROOT.resolve()
     if root not in path.parents and path != root:
-        raise RuntimeError("Preset liegt ausserhalb des Benutzerordners.")
+        raise LocalizedError("error.preset_outside")
     if not path.exists() or path.suffix.lower() != ".json":
-        raise RuntimeError("Presetdatei nicht gefunden.")
+        raise LocalizedError("error.preset_not_found")
     bambu = []
     for printer in printers:
         name = str(printer).strip()
         if not name:
             continue
         if not is_bambu_printer(name):
-            raise RuntimeError("Nur Bambu-Lab-Drucker sind hier erlaubt: " + name)
+            raise LocalizedError("error.printer_not_bambu", name=name)
         if name not in bambu:
             bambu.append(name)
     if not bambu:
-        raise RuntimeError("Mindestens ein Bambu-Lab-Drucker muss ausgewaehlt sein.")
+        raise LocalizedError("error.printer_required")
     data = json.loads(path.read_text(encoding="utf-8"))
     data["compatible_printers"] = bambu
     path.write_text(json.dumps(data, indent=4, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -706,7 +710,7 @@ def update_user_preset_printers(path_str: str, printers: list[str], push_cloud: 
     info = read_info_file(info_path)
     setting_id = info.get("setting_id") or ""
     new_setting_id = setting_id
-    cloud_message = "Nur lokal gespeichert."
+    cloud_message_key = "msg.saved_local_only"
     if push_cloud and setting_id:
         token = load_token()
         cloud = get_cloud_preset(token, setting_id)
@@ -721,7 +725,7 @@ def update_user_preset_printers(path_str: str, printers: list[str], push_cloud: 
         )
         delete_cloud_preset(token, setting_id)
         write_info(info_path, new_setting_id, int(time.time()), "")
-        cloud_message = "Lokal und in der Cloud gespeichert."
+        cloud_message_key = "msg.saved_local_and_cloud"
     else:
         write_info(info_path, setting_id, int(time.time()), "update")
     catalog = load_filament_catalog()
@@ -733,5 +737,5 @@ def update_user_preset_printers(path_str: str, printers: list[str], push_cloud: 
         "setting_id": new_setting_id,
         "compatible_printers": bambu,
         "resolved_printers": record.get("resolved_printers") or bambu,
-        "message": cloud_message,
+        "message_key": cloud_message_key,
     }

@@ -28,6 +28,7 @@ from bambu_local import (
     update_user_preset_printers,
     write_local_inventory,
 )
+from i18n import LocalizedError, format_exception, i18n_payload
 
 HOST = "127.0.0.1"
 PORT = 8765
@@ -69,7 +70,15 @@ PAGE = r"""<!DOCTYPE html>
     }
     h1 { margin: 0 0 6px; font-size: 22px; }
     .muted { color: var(--muted); font-size: 13px; }
-    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .lang {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .lang select { min-width: 120px; }
     button, input, select, textarea {
       font: inherit;
       color: var(--text);
@@ -128,67 +137,71 @@ PAGE = r"""<!DOCTYPE html>
     .printer-group h3 { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
     .check { display: flex; gap: 8px; align-items: center; margin: 4px 0; font-size: 13px; }
     .scroll { max-height: 62vh; overflow: auto; }
+    .empty { color: var(--muted); padding: 12px 8px; }
     @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
   <header>
     <div>
-      <h1>Filament Manager lokal</h1>
-      <div class="muted" id="meta">Lade lokale Datenbank...</div>
+      <h1 data-i18n="app.title">Filament Manager lokal</h1>
+      <div class="muted" id="meta" data-i18n="app.loading">Lade lokale Datenbank...</div>
     </div>
     <div class="toolbar">
-      <button id="tabSpools" class="active">Spulen</button>
-      <button id="tabPresets">Presets und Drucker</button>
-      <button id="btnReload">Lokal neu laden</button>
-      <button id="btnPull">Aus Cloud holen</button>
-      <button class="primary" id="btnNew">Neue Spule</button>
+      <label class="lang"><span data-i18n="lang.label">Sprache</span>
+        <select id="langSelect"></select>
+      </label>
+      <button id="tabSpools" class="active" data-i18n="tab.spools">Spulen</button>
+      <button id="tabPresets" data-i18n="tab.presets">Presets und Drucker</button>
+      <button id="btnReload" data-i18n="btn.reload">Lokal neu laden</button>
+      <button id="btnPull" data-i18n="btn.pull">Aus Cloud holen</button>
+      <button class="primary" id="btnNew" data-i18n="btn.new_spool">Neue Spule</button>
     </div>
   </header>
-  <div id="status" class="status">Bereit.</div>
+  <div id="status" class="status" data-i18n="status.ready">Bereit.</div>
   <main id="spoolView" class="layout">
     <section class="card">
       <table>
         <thead>
           <tr>
             <th></th>
-            <th>Hersteller</th>
-            <th>Name</th>
-            <th>Typ</th>
-            <th>Filament-ID</th>
-            <th>Drucker</th>
-            <th>Preset</th>
+            <th data-i18n="table.brand">Hersteller</th>
+            <th data-i18n="table.name">Name</th>
+            <th data-i18n="table.type">Typ</th>
+            <th data-i18n="table.filament_id">Filament-ID</th>
+            <th data-i18n="table.printer">Drucker</th>
+            <th data-i18n="table.preset">Preset</th>
           </tr>
         </thead>
         <tbody id="rows"></tbody>
       </table>
     </section>
     <section class="card">
-      <h2 id="formTitle" style="margin-top:0">Spule bearbeiten</h2>
+      <h2 id="formTitle" style="margin-top:0" data-i18n="form.edit_spool">Spule bearbeiten</h2>
       <form id="form" class="form">
-        <label>Spulen-ID<input name="spool_id" readonly></label>
-        <label>Status
+        <label><span data-i18n="form.spool_id">Spulen-ID</span><input name="spool_id" readonly></label>
+        <label><span data-i18n="form.status">Status</span>
           <select name="status">
-            <option value="active">aktiv</option>
-            <option value="info_needed">Angaben fehlen</option>
+            <option value="active" data-i18n="form.status.active">aktiv</option>
+            <option value="info_needed" data-i18n="form.status.info_needed">Angaben fehlen</option>
           </select>
         </label>
-        <label>Hersteller<input name="brand"></label>
-        <label>Material<input name="material_type"></label>
-        <label class="full">Name<input name="series"></label>
-        <label>Filament-ID<input name="setting_id"></label>
-        <label>Farbe<input name="color_code" type="color"></label>
-        <label>Aktuelles Gewicht (g)<input name="net_weight" type="number" min="0" step="1"></label>
-        <label>Volles Gewicht (g)<input name="initial_weight" type="number" min="0" step="1"></label>
-        <label class="full">Notiz<textarea name="note" rows="3"></textarea></label>
+        <label><span data-i18n="form.brand">Hersteller</span><input name="brand"></label>
+        <label><span data-i18n="form.material">Material</span><input name="material_type"></label>
+        <label class="full"><span data-i18n="form.name">Name</span><input name="series"></label>
+        <label><span data-i18n="form.filament_id">Filament-ID</span><input name="setting_id"></label>
+        <label><span data-i18n="form.color">Farbe</span><input name="color_code" type="color"></label>
+        <label><span data-i18n="form.net_weight">Aktuelles Gewicht (g)</span><input name="net_weight" type="number" min="0" step="1"></label>
+        <label><span data-i18n="form.initial_weight">Volles Gewicht (g)</span><input name="initial_weight" type="number" min="0" step="1"></label>
+        <label class="full"><span data-i18n="form.note">Notiz</span><textarea name="note" rows="3"></textarea></label>
         <div class="full">
-          <div class="muted">Zugeordnete Presets und Bambu-Lab-Drucker</div>
+          <div class="muted" data-i18n="form.assigned_presets">Zugeordnete Presets und Bambu-Lab-Drucker</div>
           <div id="spoolPresets" class="printers"></div>
         </div>
         <div class="full toolbar">
-          <button class="primary" type="submit">Lokal speichern</button>
-          <button type="button" id="btnPush">In Cloud schreiben</button>
-          <button class="danger" type="button" id="btnDelete">Loeschen</button>
+          <button class="primary" type="submit" data-i18n="form.save_local">Lokal speichern</button>
+          <button type="button" id="btnPush" data-i18n="form.push_cloud">In Cloud schreiben</button>
+          <button class="danger" type="button" id="btnDelete" data-i18n="form.delete">Löschen</button>
         </div>
       </form>
     </section>
@@ -196,17 +209,17 @@ PAGE = r"""<!DOCTYPE html>
   <main id="presetView" class="layout hidden">
     <section class="card">
       <div class="toolbar" style="margin-bottom:12px">
-        <input id="presetFilter" placeholder="Preset suchen" style="flex:1">
-        <label class="check"><input type="checkbox" id="onlyProblems"> nur auffaellige</label>
+        <input id="presetFilter" data-i18n-placeholder="preset.search" placeholder="Preset suchen" style="flex:1">
+        <label class="check"><input type="checkbox" id="onlyProblems"> <span data-i18n="preset.only_problems">nur auffällige</span></label>
       </div>
       <div class="scroll">
         <table>
           <thead>
             <tr>
-              <th>Preset</th>
-              <th>Filament-ID</th>
-              <th>Bambu-Lab-Drucker</th>
-              <th>Status</th>
+              <th data-i18n="table.preset">Preset</th>
+              <th data-i18n="preset.filament_id">Filament-ID</th>
+              <th data-i18n="preset.bambu_printers">Bambu-Lab-Drucker</th>
+              <th data-i18n="preset.status">Status</th>
             </tr>
           </thead>
           <tbody id="presetRows"></tbody>
@@ -214,17 +227,18 @@ PAGE = r"""<!DOCTYPE html>
       </div>
     </section>
     <section class="card">
-      <h2 id="presetTitle" style="margin-top:0">Preset waehlen</h2>
+      <h2 id="presetTitle" style="margin-top:0" data-i18n="preset.choose">Preset wählen</h2>
       <div class="muted" id="presetMeta"></div>
       <div id="otherPrinters" class="printers" style="margin:10px 0"></div>
       <div id="printerChecks" class="scroll"></div>
       <div class="toolbar" style="margin-top:12px">
-        <button class="primary" id="btnSavePrinters">Drucker speichern</button>
-        <button id="btnCurrentOnly">Nur aktueller Drucker</button>
+        <button class="primary" id="btnSavePrinters" data-i18n="preset.save_printers">Drucker speichern</button>
+        <button id="btnCurrentOnly" data-i18n="preset.current_only">Nur aktueller Drucker</button>
       </div>
     </section>
   </main>
   <script>
+    const LANG_KEY = "filament-manager-lang";
     const state = {
       spools: [],
       selected: null,
@@ -233,16 +247,111 @@ PAGE = r"""<!DOCTYPE html>
       selectedPreset: null,
       printers: [],
       currentPrinter: "",
-      tab: "spools"
+      tab: "spools",
+      inventoryFound: false,
+      studioRunning: false,
+      inventoryLoaded: false
+    };
+    const i18nState = {
+      lang: "de",
+      fallback: "de",
+      languages: [],
+      catalogs: {}
     };
     const statusEl = document.getElementById("status");
     const rowsEl = document.getElementById("rows");
     const form = document.getElementById("form");
     const metaEl = document.getElementById("meta");
+    const langSelect = document.getElementById("langSelect");
+    let lastStatus = { key: "status.ready", params: {}, kind: "", raw: "" };
+
+    function catalogFor(lang) {
+      return i18nState.catalogs[lang] || {};
+    }
+
+    function t(key, params) {
+      const current = catalogFor(i18nState.lang);
+      const fallback = catalogFor(i18nState.fallback);
+      let text = current[key] || fallback[key] || key;
+      if (params) {
+        Object.keys(params).forEach(name => {
+          text = text.split("{" + name + "}").join(String(params[name]));
+        });
+      }
+      return text;
+    }
+
+    function applyStaticI18n() {
+      document.documentElement.lang = i18nState.lang;
+      document.title = t("app.title");
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        el.textContent = t(el.getAttribute("data-i18n"));
+      });
+      document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+        el.setAttribute("placeholder", t(el.getAttribute("data-i18n-placeholder")));
+      });
+    }
+
+    function fillLanguageSelect() {
+      langSelect.innerHTML = i18nState.languages.map(item => {
+        const selected = item.code === i18nState.lang ? " selected" : "";
+        return `<option value="${item.code}"${selected}>${item.name}</option>`;
+      }).join("");
+    }
+
+    function resolveInitialLang(languages, fallback) {
+      const codes = languages.map(item => item.code);
+      const stored = localStorage.getItem(LANG_KEY);
+      if (stored && codes.includes(stored)) return stored;
+      if (codes.includes(fallback)) return fallback;
+      return codes[0] || fallback;
+    }
+
+    async function loadI18n() {
+      const response = await fetch("/api/i18n");
+      const data = await response.json();
+      i18nState.fallback = data.default || "de";
+      i18nState.languages = data.languages || [];
+      i18nState.catalogs = data.strings || {};
+      i18nState.lang = resolveInitialLang(i18nState.languages, i18nState.fallback);
+      fillLanguageSelect();
+      applyStaticI18n();
+    }
 
     function setStatus(text, kind) {
+      statusEl.removeAttribute("data-i18n");
       statusEl.textContent = text;
       statusEl.className = "status" + (kind ? " " + kind : "");
+    }
+
+    function setStatusKey(key, kind, params) {
+      lastStatus = { key: key, params: params || {}, kind: kind || "", raw: "" };
+      setStatus(t(key, params), kind);
+    }
+
+    function setStatusRaw(text, kind) {
+      lastStatus = { key: "", params: {}, kind: kind || "", raw: text || "" };
+      setStatus(text, kind);
+    }
+
+    function refreshStatus() {
+      if (lastStatus.key) setStatus(t(lastStatus.key, lastStatus.params), lastStatus.kind);
+      else if (lastStatus.raw) setStatus(lastStatus.raw, lastStatus.kind);
+    }
+
+    function translateApiError(data) {
+      if (data && data.error_key) return t(data.error_key, data.error_params || {});
+      return (data && data.error) || t("error.request_failed");
+    }
+
+    function showCaughtError(err) {
+      if (err && err.key) setStatusKey(err.key, "bad", err.params || {});
+      else setStatusRaw((err && err.message) || t("error.request_failed"), "bad");
+    }
+
+    function showApiMessage(data, kind) {
+      if (data && data.message_key) setStatusKey(data.message_key, kind, data.message_params || {});
+      else setStatusRaw((data && data.message) || "", kind);
     }
 
     function colorValue(code) {
@@ -265,37 +374,71 @@ PAGE = r"""<!DOCTYPE html>
     }
 
     function presetBadge(spool) {
-      if (!spool.setting_id) return '<span class="badge bad">keine ID</span>';
+      if (!spool.setting_id) return `<span class="badge bad">${t("badge.no_id")}</span>`;
       const matches = matchingPresets(spool);
-      if (!matches.length) return '<span class="badge bad">Preset fehlt</span>';
-      if (matches.some(item => item.x1c_04)) return '<span class="badge ok">aktueller Drucker</span>';
-      return '<span class="badge warn">anderer Drucker</span>';
+      if (!matches.length) return `<span class="badge bad">${t("badge.preset_missing")}</span>`;
+      if (matches.some(item => item.x1c_04)) return `<span class="badge ok">${t("badge.current_printer")}</span>`;
+      return `<span class="badge warn">${t("badge.other_printer")}</span>`;
     }
 
     function printerBadges(printers) {
-      if (!printers.length) return '<span class="badge bad">keine Angabe</span>';
+      if (!printers.length) return `<span class="badge bad">${t("badge.no_info")}</span>`;
       return printers.map(printer => {
         const current = printer === state.currentPrinter ? "ok" : "warn";
         return `<span class="badge ${current}">${printer}</span>`;
       }).join("");
     }
 
-    function render() {
-      rowsEl.innerHTML = state.spools.map(spool => {
-        const selected = state.selected && state.selected.spool_id === spool.spool_id ? "selected" : "";
-        return `<tr class="${selected}" data-id="${spool.spool_id}">
-          <td><span class="chip" style="background:${colorValue(spool.color_code)}"></span></td>
-          <td>${spool.brand || "-"}</td>
-          <td>${spool.series || "-"}</td>
-          <td>${spool.material_type || "-"}</td>
-          <td>${spool.setting_id || "-"}</td>
-          <td>${printerBadges(spoolPrinters(spool))}</td>
-          <td>${presetBadge(spool)}</td>
-        </tr>`;
-      }).join("");
-      rowsEl.querySelectorAll("tr").forEach(row => {
-        row.addEventListener("click", () => selectSpool(row.dataset.id));
+    function formatPrinterSource(preset) {
+      const source = preset.printer_source || "unknown";
+      if (source === "inherited") {
+        return t("source.inherited", { name: preset.printer_source_from || preset.inherits || "-" });
+      }
+      const key = "source." + source;
+      const translated = t(key);
+      return translated === key ? (source || "-") : translated;
+    }
+
+    function renderMeta() {
+      if (!state.inventoryLoaded) {
+        metaEl.setAttribute("data-i18n", "app.loading");
+        metaEl.textContent = t("app.loading");
+        return;
+      }
+      metaEl.removeAttribute("data-i18n");
+      const dbLabel = state.inventoryFound
+        ? `<span class="db-found">${t("db.found")}</span>`
+        : `<span class="db-missing">${t("db.missing")}</span>`;
+      const studio = state.studioRunning ? t("meta.studio_running") : t("meta.studio_closed");
+      metaEl.innerHTML = t("meta.summary", {
+        spools: state.spools.length,
+        presets: state.userPresets.length,
+        db: dbLabel,
+        printer: state.currentPrinter,
+        studio: studio
       });
+    }
+
+    function render() {
+      if (!state.spools.length) {
+        rowsEl.innerHTML = `<tr><td class="empty" colspan="7">${t("empty.spools")}</td></tr>`;
+      } else {
+        rowsEl.innerHTML = state.spools.map(spool => {
+          const selected = state.selected && state.selected.spool_id === spool.spool_id ? "selected" : "";
+          return `<tr class="${selected}" data-id="${spool.spool_id}">
+            <td><span class="chip" style="background:${colorValue(spool.color_code)}"></span></td>
+            <td>${spool.brand || "-"}</td>
+            <td>${spool.series || "-"}</td>
+            <td>${spool.material_type || "-"}</td>
+            <td>${spool.setting_id || "-"}</td>
+            <td>${printerBadges(spoolPrinters(spool))}</td>
+            <td>${presetBadge(spool)}</td>
+          </tr>`;
+        }).join("");
+        rowsEl.querySelectorAll("tr").forEach(row => {
+          row.addEventListener("click", () => selectSpool(row.dataset.id));
+        });
+      }
       renderPresets();
     }
 
@@ -303,7 +446,7 @@ PAGE = r"""<!DOCTYPE html>
       const box = document.getElementById("spoolPresets");
       const matches = matchingPresets(spool).filter(item => (item.compatible_printers || []).length);
       if (!matches.length) {
-        box.innerHTML = '<span class="badge bad">kein Benutzerpreset</span>';
+        box.innerHTML = `<span class="badge bad">${t("badge.no_user_preset")}</span>`;
         return;
       }
       box.innerHTML = matches.map(item => {
@@ -323,7 +466,10 @@ PAGE = r"""<!DOCTYPE html>
       form.net_weight.value = spool.net_weight || 0;
       form.initial_weight.value = spool.initial_weight || 0;
       form.note.value = spool.note || "";
-      document.getElementById("formTitle").textContent = spool.spool_id ? "Spule bearbeiten" : "Neue Spule";
+      const titleKey = spool.spool_id ? "form.edit_spool" : "form.new_spool";
+      const titleEl = document.getElementById("formTitle");
+      titleEl.setAttribute("data-i18n", titleKey);
+      titleEl.textContent = t(titleKey);
       renderSpoolPresets(spool);
     }
 
@@ -359,12 +505,12 @@ PAGE = r"""<!DOCTYPE html>
     }
 
     function presetStatus(preset) {
-      if (preset.other_printers && preset.other_printers.length) return '<span class="badge bad">fremder Drucker</span>';
-      if (!preset.bambu_printers.length) return '<span class="badge bad">kein Bambu-Drucker</span>';
-      if (!preset.current_printer_ok && presetLooksCurrent(preset)) return '<span class="badge warn">aktueller Drucker fehlt</span>';
-      if (!preset.current_printer_ok) return '<span class="badge warn">anderer Bambu-Drucker</span>';
-      if (preset.printer_source && preset.printer_source.startsWith("vererbt")) return '<span class="badge warn">vererbt</span>';
-      return '<span class="badge ok">passt</span>';
+      if (preset.other_printers && preset.other_printers.length) return `<span class="badge bad">${t("badge.foreign_printer")}</span>`;
+      if (!preset.bambu_printers.length) return `<span class="badge bad">${t("badge.no_bambu_printer")}</span>`;
+      if (!preset.current_printer_ok && presetLooksCurrent(preset)) return `<span class="badge warn">${t("badge.current_missing")}</span>`;
+      if (!preset.current_printer_ok) return `<span class="badge warn">${t("badge.other_bambu")}</span>`;
+      if (preset.printer_source === "inherited") return `<span class="badge warn">${t("badge.inherited")}</span>`;
+      return `<span class="badge ok">${t("badge.ok")}</span>`;
     }
 
     function renderPresets() {
@@ -376,6 +522,10 @@ PAGE = r"""<!DOCTYPE html>
         if (!onlyProblems) return true;
         return (preset.other_printers || []).length || !(preset.bambu_printers || []).length || (!preset.current_printer_ok && presetLooksCurrent(preset));
       });
+      if (!rows.length) {
+        document.getElementById("presetRows").innerHTML = `<tr><td class="empty" colspan="4">${t("empty.presets")}</td></tr>`;
+        return;
+      }
       document.getElementById("presetRows").innerHTML = rows.map(preset => {
         const selected = state.selectedPreset && state.selectedPreset.path === preset.path ? "selected" : "";
         return `<tr class="${selected}" data-path="${preset.path}">
@@ -404,10 +554,15 @@ PAGE = r"""<!DOCTYPE html>
       state.selectedPreset = state.userPresets.find(item => item.path === path) || null;
       const preset = state.selectedPreset;
       if (!preset) return;
-      document.getElementById("presetTitle").textContent = preset.name;
-      document.getElementById("presetMeta").textContent =
-        `Quelle: ${preset.printer_source || "-"} · aktueller Drucker: ${state.currentPrinter}` +
-        (preset.inherits ? ` · erbt von ${preset.inherits}` : "");
+      const titleEl = document.getElementById("presetTitle");
+      titleEl.removeAttribute("data-i18n");
+      titleEl.textContent = preset.name;
+      const inherits = preset.inherits ? t("preset.inherits", { name: preset.inherits }) : "";
+      document.getElementById("presetMeta").textContent = t("preset.meta", {
+        source: formatPrinterSource(preset),
+        printer: state.currentPrinter,
+        inherits: inherits
+      });
       document.getElementById("otherPrinters").innerHTML = (preset.other_printers || []).length
         ? preset.other_printers.map(name => `<span class="badge bad">${name}</span>`).join("")
         : "";
@@ -430,7 +585,12 @@ PAGE = r"""<!DOCTYPE html>
     async function api(path, options) {
       const response = await fetch(path, options);
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Anfrage fehlgeschlagen");
+      if (!response.ok) {
+        const err = new Error(translateApiError(data));
+        err.key = data && data.error_key;
+        err.params = (data && data.error_params) || {};
+        throw err;
+      }
       return data;
     }
 
@@ -441,11 +601,10 @@ PAGE = r"""<!DOCTYPE html>
       state.userPresets = data.user_presets || [];
       state.printers = data.bambu_printers || [];
       state.currentPrinter = data.printer || "";
-      const dbLabel = data.inventory_found
-        ? '<span class="db-found">lokale filamentdb</span>'
-        : '<span class="db-missing">lokale filamentdb nicht gefunden</span>';
-      metaEl.innerHTML = `${state.spools.length} Spulen · ${state.userPresets.length} Presets · ${dbLabel} · Drucker ${data.printer}` +
-        (data.studio_running ? " · Bambu Studio laeuft" : " · Bambu Studio geschlossen");
+      state.inventoryFound = !!data.inventory_found;
+      state.studioRunning = !!data.studio_running;
+      state.inventoryLoaded = true;
+      renderMeta();
       if (state.selected) {
         state.selected = state.spools.find(item => item.spool_id === state.selected.spool_id) || state.spools[0] || null;
       } else {
@@ -468,6 +627,30 @@ PAGE = r"""<!DOCTYPE html>
       document.getElementById("btnNew").classList.toggle("hidden", tab !== "spools");
     }
 
+    function refreshLanguage() {
+      applyStaticI18n();
+      fillLanguageSelect();
+      renderMeta();
+      if (state.selected) fillForm(state.selected);
+      if (state.selectedPreset) selectPreset(state.selectedPreset.path);
+      else {
+        const titleEl = document.getElementById("presetTitle");
+        titleEl.setAttribute("data-i18n", "preset.choose");
+        titleEl.textContent = t("preset.choose");
+      }
+      render();
+      refreshStatus();
+      showTab(state.tab);
+    }
+
+    langSelect.onchange = () => {
+      const next = langSelect.value;
+      if (!next || next === i18nState.lang) return;
+      i18nState.lang = next;
+      localStorage.setItem(LANG_KEY, next);
+      refreshLanguage();
+    };
+
     document.getElementById("tabSpools").onclick = () => showTab("spools");
     document.getElementById("tabPresets").onclick = () => showTab("presets");
     document.getElementById("presetFilter").oninput = renderPresets;
@@ -475,15 +658,15 @@ PAGE = r"""<!DOCTYPE html>
     document.getElementById("btnReload").onclick = async () => {
       try {
         await loadLocal();
-        setStatus("Lokale Datenbank neu geladen.", "ok");
-      } catch (err) { setStatus(err.message, "bad"); }
+        setStatusKey("msg.reloaded", "ok");
+      } catch (err) { showCaughtError(err); }
     };
     document.getElementById("btnPull").onclick = async () => {
       try {
         const data = await api("/api/pull", { method: "POST" });
         await loadLocal();
-        setStatus(data.message, "ok");
-      } catch (err) { setStatus(err.message, "bad"); }
+        showApiMessage(data, "ok");
+      } catch (err) { showCaughtError(err); }
     };
     document.getElementById("btnNew").onclick = () => {
       state.selected = {
@@ -511,8 +694,8 @@ PAGE = r"""<!DOCTYPE html>
         });
         await loadLocal();
         selectSpool(data.spool.spool_id);
-        setStatus(data.message, "ok");
-      } catch (err) { setStatus(err.message, "bad"); }
+        showApiMessage(data, "ok");
+      } catch (err) { showCaughtError(err); }
     };
     document.getElementById("btnPush").onclick = async () => {
       try {
@@ -523,12 +706,12 @@ PAGE = r"""<!DOCTYPE html>
         });
         await loadLocal();
         if (data.spool) selectSpool(data.spool.spool_id);
-        setStatus(data.message, "ok");
-      } catch (err) { setStatus(err.message, "bad"); }
+        showApiMessage(data, "ok");
+      } catch (err) { showCaughtError(err); }
     };
     document.getElementById("btnDelete").onclick = async () => {
       if (!form.spool_id.value) return;
-      if (!confirm("Diese Spule wirklich loeschen?")) return;
+      if (!confirm(t("confirm.delete_spool"))) return;
       try {
         const data = await api("/api/delete", {
           method: "POST",
@@ -537,8 +720,8 @@ PAGE = r"""<!DOCTYPE html>
         });
         state.selected = null;
         await loadLocal();
-        setStatus(data.message, "ok");
-      } catch (err) { setStatus(err.message, "bad"); }
+        showApiMessage(data, "ok");
+      } catch (err) { showCaughtError(err); }
     };
     document.getElementById("btnCurrentOnly").onclick = () => {
       document.querySelectorAll("#printerChecks input").forEach(item => {
@@ -558,11 +741,14 @@ PAGE = r"""<!DOCTYPE html>
         });
         await loadLocal();
         selectPreset(data.preset.path);
-        setStatus(data.message, "ok");
-      } catch (err) { setStatus(err.message, "bad"); }
+        showApiMessage(data, "ok");
+      } catch (err) { showCaughtError(err); }
     };
 
-    loadLocal().then(() => setStatus("Lokale Datenbank geladen.", "ok")).catch(err => setStatus(err.message, "bad"));
+    loadI18n()
+      .then(() => loadLocal())
+      .then(() => setStatusKey("msg.loaded", "ok"))
+      .catch(err => showCaughtError(err));
   </script>
 </body>
 </html>
@@ -637,6 +823,12 @@ def upsert_local(spool: dict) -> dict:
     return spool
 
 
+def error_payload(exc: Exception) -> dict:
+    if isinstance(exc, LocalizedError):
+        return {"error_key": exc.key, "error_params": exc.params}
+    return {"error": str(exc)}
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         return
@@ -651,11 +843,14 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(raw)
             return
+        if path == "/api/i18n":
+            json_response(self, i18n_payload())
+            return
         if path == "/api/inventory":
             with LOCK:
                 json_response(self, inventory_payload())
             return
-        json_response(self, {"error": "Nicht gefunden"}, 404)
+        json_response(self, {"error_key": "error.not_found"}, 404)
 
     def do_POST(self):
         path = urlparse(self.path).path
@@ -664,17 +859,17 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 if path == "/api/pull":
                     if studio_running():
-                        raise RuntimeError("Bambu Studio laeuft. Bitte zuerst schliessen, sonst wird die lokale Datei ueberschrieben.")
+                        raise LocalizedError("error.studio_running_pull")
                     refresh_inventory_from_cloud()
-                    json_response(self, {"message": "Cloud-Daten in die lokale Datenbank uebernommen."})
+                    json_response(self, {"message_key": "msg.pulled"})
                     return
                 if path == "/api/spool":
                     spool = upsert_local(body)
-                    json_response(self, {"message": "Spule lokal gespeichert.", "spool": spool})
+                    json_response(self, {"message_key": "msg.saved_local", "spool": spool})
                     return
                 if path == "/api/push":
                     if studio_running():
-                        raise RuntimeError("Bambu Studio laeuft. Bitte zuerst schliessen.")
+                        raise LocalizedError("error.studio_running_push")
                     token = load_token()
                     spool = upsert_local(body)
                     spool_id = str(spool.get("spool_id") or "")
@@ -684,12 +879,12 @@ class Handler(BaseHTTPRequestHandler):
                         new_id = str((created or {}).get("id") or "")
                         data = read_local_inventory()
                         match = next((item for item in data.get("spools") or [] if item.get("setting_id") == spool.get("setting_id") and item.get("series") == spool.get("series")), None)
-                        json_response(self, {"message": "Spule in der Cloud angelegt.", "spool": match or spool, "cloud_id": new_id})
+                        json_response(self, {"message_key": "msg.created_cloud", "spool": match or spool, "cloud_id": new_id})
                         return
                     update_cloud_spool(token, spool)
                     spool["cloud_synced"] = True
                     upsert_local(spool)
-                    json_response(self, {"message": "Spule in die Cloud geschrieben.", "spool": spool})
+                    json_response(self, {"message_key": "msg.updated_cloud", "spool": spool})
                     return
                 if path == "/api/delete":
                     spool_id = str(body.get("spool_id") or "")
@@ -698,9 +893,9 @@ class Handler(BaseHTTPRequestHandler):
                     write_local_inventory(data)
                     if body.get("cloud") and spool_id and not spool_id.startswith("local-"):
                         if studio_running():
-                            raise RuntimeError("Lokal geloescht, Cloud-Loeschung braucht geschlossenes Bambu Studio.")
+                            raise LocalizedError("error.studio_running_delete")
                         delete_cloud_spools(load_token(), [spool_id])
-                    json_response(self, {"message": "Spule geloescht."})
+                    json_response(self, {"message_key": "msg.deleted"})
                     return
                 if path == "/api/preset-printers":
                     result = update_user_preset_printers(
@@ -708,11 +903,11 @@ class Handler(BaseHTTPRequestHandler):
                         list(body.get("printers") or []),
                         True,
                     )
-                    json_response(self, {"message": result.get("message"), "preset": result})
+                    json_response(self, {"message_key": result.get("message_key"), "preset": result})
                     return
-            json_response(self, {"error": "Nicht gefunden"}, 404)
+            json_response(self, {"error_key": "error.not_found"}, 404)
         except Exception as exc:
-            json_response(self, {"error": str(exc)}, 400)
+            json_response(self, error_payload(exc), 400)
 
 
 def show_error(message: str) -> None:
@@ -747,7 +942,7 @@ def main():
     try:
         refresh_paths()
     except Exception as exc:
-        show_error(str(exc))
+        show_error(format_exception(exc))
         raise SystemExit(1)
     if not INVENTORY_FILE.exists():
         try:
